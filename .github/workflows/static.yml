@@ -1,0 +1,40 @@
+name: Publicar portafolio
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/static.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Preparar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Descargar y extraer el portafolio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern portafolio-august.zip --output "$RUNNER_TEMP/portafolio-august.zip"
+          unzip -q "$RUNNER_TEMP/portafolio-august.zip" -d site
+          test -f site/index.html
+      - name: Subir archivos del sitio
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v5
